@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="uk">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
+<title>Лісова змійка</title>
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<style>
+  body{margin:0;background:#16261d;color:#e9f0e4;font-family:Verdana,sans-serif;text-align:center;touch-action:none;user-select:none;-webkit-user-select:none}
+  h1{font-size:18px;margin:12px}
+  canvas{width:min(94vw,60vh);background:#203628;border-radius:8px}
+  p{margin:8px}
+</style>
+</head>
+<body>
+<h1>Ягоди: <span id="s">0</span> · Рекорд: <span id="b">0</span></h1>
+<canvas id="c" width="360" height="360"></canvas>
+<p id="m">Проведіть пальцем або натисніть стрілку</p>
+<script>
+if (window.Telegram) { const t = Telegram.WebApp; t.ready(); t.expand(); if (t.disableVerticalSwipes && t.isVersionAtLeast('7.7')) t.disableVerticalSwipes(); }
+const N = 18, S = 20, x = document.getElementById('c').getContext('2d');
+let snake, dir, next, food, score, run = false, best = 0;
+try { best = +localStorage.getItem('best') || 0; } catch (e) {}
+b.textContent = best;
+function place() { do food = [Math.random()*N|0, Math.random()*N|0]; while (snake.some(p => p[0]===food[0] && p[1]===food[1])); }
+function reset() { snake = [[8,9],[7,9],[6,9]]; dir = next = [1,0]; score = 0; s.textContent = 0; place(); draw(); }
+function draw() {
+  x.clearRect(0,0,360,360);
+  x.fillStyle = '#e0526e'; x.beginPath(); x.arc(food[0]*S+10, food[1]*S+10, 8, 0, 7); x.fill();
+  snake.forEach((p,i) => { x.fillStyle = i ? '#8fc46a' : '#d6f29a'; x.fillRect(p[0]*S+1, p[1]*S+1, S-2, S-2); });
+}
+function turn(d) {
+  if (!run) { reset(); run = true; m.textContent = ''; }
+  if (d[0] !== -dir[0] || d[1] !== -dir[1]) next = d;
+}
+setInterval(() => {
+  if (!run) return;
+  dir = next;
+  const h = [snake[0][0]+dir[0], snake[0][1]+dir[1]];
+  const eat = h[0]===food[0] && h[1]===food[1];
+  const body = eat ? snake : snake.slice(0,-1);
+  if (h[0]<0 || h[1]<0 || h[0]>=N || h[1]>=N || body.some(p => p[0]===h[0] && p[1]===h[1])) {
+    run = false; m.textContent = 'Кінець гри. Проведіть пальцем, щоб почати знову'; return;
+  }
+  snake.unshift(h);
+  if (eat) {
+    s.textContent = ++score;
+    if (score > best) { best = score; b.textContent = best; try { localStorage.setItem('best', best); } catch (e) {} }
+    place();
+  } else snake.pop();
+  draw();
+}, 150);
+let start;
+addEventListener('pointerdown', e => start = [e.clientX, e.clientY]);
+addEventListener('pointerup', e => {
+  if (!start) return;
+  const dx = e.clientX-start[0], dy = e.clientY-start[1];
+  if (Math.max(Math.abs(dx), Math.abs(dy)) < 20) return;
+  turn(Math.abs(dx) > Math.abs(dy) ? [Math.sign(dx),0] : [0,Math.sign(dy)]);
+});
+addEventListener('keydown', e => {
+  const d = {ArrowUp:[0,-1],ArrowDown:[0,1],ArrowLeft:[-1,0],ArrowRight:[1,0]}[e.key];
+  if (d) { e.preventDefault(); turn(d); }
+});
+reset();
+</script>
+</body>
+</html>
